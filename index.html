@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hide &amp; Seek — Custom Map Engine</title>
+  <link rel="stylesheet" href="https://unpkg.com" />
+  <script src="https://unpkg.com"></script>
+  <script src="https://unpkg.com"></script>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --accent:#3b82f6; --green:#10b981; --red:#ef4444; --yellow:#f59e0b; --purple:#a855f7; --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
+    body { margin:0; background:var(--bg); color:var(--text); height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+    .screen { display:none; flex-direction:column; height:100%; width:100%; }
+    .screen.active { display:flex; }
+    .box { margin:auto; width:93%; max-width:450px; background:var(--card); padding:18px; border-radius:16px; border:1px solid var(--line); max-height:94dvh; overflow-y:auto; }
+    h1 { margin:0 0 4px; font-size:1.4rem; text-align:center; }
+    p.sub { margin:0 0 10px; color:var(--muted); text-align:center; font-size:0.84rem; }
+    label { display:block; font-size:0.75rem; color:#cbd5e1; margin:7px 0 3px; font-weight:600; }
+    input, select { width:100%; padding:8px 10px; border-radius:9px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:0.9rem; }
+    button { width:100%; padding:10px; border:none; border-radius:9px; font-size:0.88rem; font-weight:700; cursor:pointer; margin-top:5px; }
+    button:active { transform:scale(0.97); }
+    .b-pri { background:var(--accent); color:#fff; }
+    .b-grn { background:var(--green); color:#052e16; }
+    .b-red { background:var(--red); color:#fff; }
+    .b-yel { background:var(--yellow); color:#422006; }
+    .b-pur { background:var(--purple); color:#fff; }
+    .b-gho { background:var(--line); color:var(--text); }
+    .b-sm { padding:7px 8px; font-size:0.79rem; margin-top:4px; }
+    .b-in { width:auto; padding:5px 9px; font-size:0.75rem; margin:0; }
+    .bar { background:var(--card); padding:8px 12px; display:flex; justify-content:space-between; align-items:center; gap:6px; border-bottom:1px solid var(--line); z-index:1000; flex-shrink:0; }
+    .badge { background:var(--line); padding:3px 8px; border-radius:999px; font-size:0.72rem; font-weight:700; }
+    .badge.hider { background:var(--yellow); color:#111827; }
+    .badge.seeker { background:var(--accent); color:#fff; }
+    .badge.commish { background:var(--purple); color:#fff; }
+    .map-wrap { width:100%; height:46vh; min-height:220px; flex:1 1 auto; z-index:1; background:#1e293b; }
+    .drawer { background:var(--card); padding:10px 12px 14px; border-top:1px solid var(--line); max-height:50dvh; overflow-y:auto; z-index:1000; flex-shrink:0; }
+    .g2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+    .g3 { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
+    .hint { background:var(--bg); padding:7px 9px; border-radius:8px; border-left:4px solid var(--accent); font-size:0.8rem; margin-bottom:6px; }
+    .endgame { background:#dc2626; color:#fff; padding:9px; border-radius:9px; font-weight:800; font-size:0.86rem; text-align:center; margin-bottom:7px; border:2px solid #fca5a5; }
+    .preset-row { background:var(--bg); border:1px solid var(--line); border-radius:9px; padding:8px 10px; margin-top:6px; display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:0.82rem; }
+    .q-box { background:var(--bg); border:1px solid var(--line); border-radius:9px; padding:8px; margin-top:6px; }
+    .q-timer { display:flex; justify-content:space-between; background:#451a03; color:#fde68a; padding:5px 8px; border-radius:6px; font-size:0.8rem; font-weight:700; margin-bottom:5px; }
+    .q-log { max-height:85px; overflow-y:auto; font-size:0.78rem; color:#cbd5e1; display:flex; flex-direction:column; gap:3px; }
+    .z-lbl { background:rgba(15,23,42,0.85); color:#fde047; border:1px solid #f59e0b; border-radius:5px; padding:1px 5px; font-size:0.74rem; font-weight:800; box-shadow:none; }
+    .z-lbl.elim { color:#64748b; border-color:#475569; text-decoration:line-through; }
+    .recap { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px; font-size:0.83rem; line-height:1.45; margin:8px 0; max-height:48dvh; overflow-y:auto; }
+    .r-row { display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #1e293b; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. HOME -->
+  <div id="sc-home" class="screen active">
+    <div class="box">
+      <h1>Hide &amp; Seek Map Engine</h1>
+      <p class="sub">Active Preset: <strong id="lbl-preset" style="color:var(--yellow);">Unsaved Map</strong></p>
+      <button type="button" class="b-yel" onclick="openSetup()">Commissioner Setup (Map, Zones &amp; Rules)</button>
+      <div class="g2">
+        <button type="button" class="b-grn" onclick="openPlay('hider')">Play as Hider</button>
+        <button type="button" class="b-pri" onclick="openPlay('seeker')">Play as Seeker</button>
+      </div>
+      <button type="button" id="btn-load-hash" class="b-gho" style="display:none;" onclick="loadFromHash()">Load Map From Shared Link</button>
+      <button type="button" id="btn-drop-commish" class="b-gho b-sm" style="display:none;" onclick="setCommish(false)">Step Down as Commissioner</button>
+      <label style="margin-top:12px;">Saved Presets (Unique Names)</label>
+      <div id="preset-list"></div>
+    </div>
+  </div>
+
+  <!-- 2. COMMISSIONER SETUP -->
+  <div id="sc-setup" class="screen">
+    <div class="bar">
+      <strong>Commissioner Setup</strong>
+      <div style="display:flex; gap:5px;">
+        <button type="button" class="b-gho b-in" onclick="locateMe()">Locate Me</button>
+        <button type="button" class="b-gho b-in" onclick="go('sc-home')">Home</button>
+      </div>
+    </div>
+    <div id="map-setup" class="map-wrap"></div>
+    <div class="drawer">
+      <div class="hint" id="setup-hint"><strong>Step 1:</strong> Pick Closed Loop or Path, then tap points on the map.</div>
+      <div class="g3">
+        <button type="button" id="btn-loop" class="b-pri b-sm" onclick="setShape('loop')">Closed Loop</button>
+        <button type="button" id="btn-path" class="b-gho b-sm" onclick="setShape('path')">Path / Route</button>
+        <button type="button" class="b-gho b-sm" onclick="undoPt()">Undo Point</button>
+      </div>
+      <div class="g3">
+        <div>
+          <label>Scale / Units</label>
+          <select id="in-scale" onchange="applyScale()">
+            <option value="park">Park (ft)</option>
+            <option value="neighborhood" selected>Neighborhood (mi)</option>
+            <option value="city">City (mi)</option>
+          </select>
+        </div>
+        <div>
+          <label id="lbl-buf">Buffer Radius (mi)</label>
+          <input id="in-buf" type="number" step="0.05" value="0" onchange="buildBuffer()" />
+        </div>
+        <div>
+          <label>Zone Count (N)</label>
+          <input id="in-zcount" type="number" min="2" max="40" value="6" />
+        </div>
+      </div>
+      <label>Step 2: Generate Playable Zones</label>
+      <div class="g3">
+        <button type="button" class="b-yel b-sm" onclick="genZones('rect')">Equal Rectangles</button>
+        <button type="button" class="b-yel b-sm" onclick="genZones('roads')">Big Roads</button>
+        <button type="button" class="b-gho b-sm" onclick="startSlice()">Select Roads</button>
+      </div>
+      <div id="slice-bar" class="g2" style="display:none;">
+        <button type="button" class="b-grn b-sm" onclick="finishSlice()">Finish Road Cut</button>
+        <button type="button" class="b-gho b-sm" onclick="cancelSlice()">Cancel Cut</button>
+      </div>
+      <div class="g2">
+        <div>
+          <label id="lbl-rad">Radar Sizes (mi)</label>
+          <input id="in-rads" value="0.25, 0.5, 1" />
+        </div>
+        <div>
+          <label>Question Timer (min)</label>
+          <input id="in-qmin" type="number" value="5" />
+        </div>
+      </div>
+      <label>Step 3: Save Unique Preset</label>
+      <div style="display:flex; gap:6px;">
+        <input id="in-pname" placeholder="Unique preset name..." />
+        <button type="button" class="b-pur b-in" onclick="savePreset()">Save</button>
+      </div>
+      <button type="button" class="b-grn" onclick="shareMap()">Copy Map Link for Group Text</button>
+      <div class="g2">
+        <button type="button" class="b-yel" onclick="saveAndPlay('hider')">Play Hider</button>
+        <button type="button" class="b-pri" onclick="saveAndPlay('seeker')">Play Seeker</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. PLAY SCREEN -->
+  <div id="sc-play" class="screen">
+    <div class="bar">
+      <div style="display:flex; align-items:center; gap:5px;">
+        <span id="b-role" class="badge">ROLE</span>
+        <span id="b-comm" class="badge commish" style="display:none;">COMMISH</span>
+        <span id="lbl-clock" style="font-weight:800; font-size:0.92rem;">00:00</span>
+      </div>
+      <div style="display:flex; gap:5px;">
+        <button type="button" id="btn-edit-rules" class="b-pur b-in" style="display:none;" onclick="openSetup()">Rules</button>
+        <button type="button" id="btn-clock" class="b-gho b-in" onclick="toggleClock()">Start</button>
+        <button type="button" class="b-red b-in" onclick="foundHider()">Found!</button>
+      </div>
+    </div>
+    <div id="map-play" class="map-wrap"></div>
+
+    <!-- HIDER DRAWER -->
+    <div id="drw-hider" class="drawer" style="display:none;">
+      <div id="eg-banner" class="endgame" style="display:none;">SEEKERS STOPPED IN YOUR ZONE — ENDGAME LOCKED!</div>
+      <div class="hint" id="hider-status">Tap inside your zone on the map to place &amp; lock your spot.</div>
+      <div class="g2">
+        <button type="button" id="btn-lock" class="b-grn b-sm" onclick="toggleLock()">Lock Spot</button>
+        <button type="button" class="b-red b-sm" onclick="triggerEndgame()">Seekers Entered My Zone</button>
+      </div>
+      <div class="q-box">
+        <div id="h-qtimer" class="q-timer" style="display:none;"><span>Response Timer:</span><span id="h-qcd">05:00</span></div>
+        <label style="margin-top:0;">Respond to Seeker Question (in texts, then tap status below)</label>
+        <div class="g3">
+          <button type="button" class="b-grn b-sm" onclick="respondQ('Answered')">Answered</button>
+          <button type="button" class="b-red b-sm" onclick="respondQ('Vetoed')">Veto</button>
+          <button type="button" class="b-yel b-sm" onclick="respondQ('Randomized')">Randomize</button>
+        </div>
+        <div id="h-qlog" class="q-log" style="margin-top:6px;"></div>
+      </div>
+      <div class="g2">
+        <button type="button" class="b-pri b-sm" onclick="checkRadarDist()">Check Seeker Radar</button>
+        <button type="button" class="b-gho b-sm" onclick="go('sc-home')">Switch Role / Home</button>
+      </div>
+    </div>
+
+    <!-- SEEKER DRAWER -->
+    <div id="drw-seeker" class="drawer" style="display:none;">
+      <div class="hint" id="s-zone-hint">Tap a zone on the map to select it, then declare whenever you stop inside it.</div>
+      <div class="g2">
+        <button type="button" class="b-yel b-sm" onclick="declareStop()">Declare Stopped in Zone</button>
+        <button type="button" class="b-gho b-sm" onclick="toggleZoneElim()">Eliminate / Restore Zone</button>
+      </div>
+      <div class="q-box">
+        <div id="s-qtimer" class="q-timer" style="display:none;"><span>Hider Timer:</span><span id="s-qcd">05:00</span></div>
+        <label style="margin-top:0;">Tap Question Genre (starts timer &amp; copies to text)</label>
+        <div class="g3">
+          <button type="button" class="b-pri b-sm" onclick="askGenre('Radar')">Radar</button>
+          <button type="button" class="b-pri b-sm" onclick="askGenre('Thermometer')">Thermo</button>
+          <button type="button" class="b-pri b-sm" onclick="askGenre('Photo')">Photo</button>
+          <button type="button" class="b-pri b-sm" onclick="askGenre('Matching')">Matching</button>
+          <button type="button" class="b-pri b-sm" onclick="askGenre('Precision')">Precision</button>
+          <button type="button" class="b-pri b-sm" onclick="askGenre('Tentacles')">Tentacles</button>
+        </div>
+        <div class="g3" style="margin-top:4px;">
+          <button type="button" class="b-grn b-sm" onclick="respondQ('Answered')">Log Answered</button>
+          <button type="button" class="b-red b-sm" onclick="respondQ('Vetoed')">Log Veto</button>
+          <button type="button" class="b-yel b-sm" onclick="respondQ('Randomized')">Log Randomize</button>
+        </div>
+        <div id="s-qlog" class="q-log" style="margin-top:6px;"></div>
+      </div>
+      <label>Map Deduction Tools</label>
+      <div class="g2">
+        <button type="button" id="btn-movepin" class="b-gho b-sm" onclick="toggleMovePin()">Move Seeker Dot: OFF</button>
+        <button type="button" class="b-gho b-sm" onclick="undoMark()">Undo Last Shade</button>
+      </div>
+      <div id="rad-row" class="g3"></div>
+      <div class="g2">
+        <button type="button" class="b-grn b-sm" onclick="markRadar(true)">Radar YES</button>
+        <button type="button" class="b-red b-sm" onclick="markRadar(false)">Radar NO</button>
+      </div>
+      <div class="g2">
+        <button type="button" class="b-pri b-sm" onclick="setThermo('A')">Thermo Start (A)</button>
+        <button type="button" class="b-pri b-sm" onclick="setThermo('B')">Thermo End (B)</button>
+      </div>
+      <div class="g2">
+        <button type="button" class="b-yel b-sm" onclick="shadeThermo('B')">Colder (Shade B)</button>
+        <button type="button" class="b-yel b-sm" onclick="shadeThermo('A')">Warmer (Shade A)</button>
+      </div>
+      <button type="button" class="b-gho b-sm" onclick="go('sc-home')">Switch Role / Home</button>
+    </div>
+  </div>
+
+  <!-- 4. RECAP -->
+  <div id="sc-end" class="screen">
+    <div class="box">
+      <h1>Round Recap</h1>
+      <p class="sub">Hider found! Complete match summary</p>
+      <div id="recap-box" class="recap"></div>
+      <button type="button" class="b-yel" onclick="copyRecap()">Copy Recap for Family Text</button>
+      <button type="button" class="b-grn" onclick="nextRound()">Back to Home (Keep Map &amp; Swap Roles)</button>
+    </div>
+  </div>
+
+  <script>
+    const K_ST = 'jl_st_v1', K_PR = 'jl_pr_v1', K_RD = 'jl_rd_v1';
+    const CENTER = [39.5349, -119.7527];
+    let isComm = localStorage.getItem('jl_comm') === 'true';
+
+    let st = getJ(K_ST) || { presetName:'Custom Map', shape:'loop', unit:'miles', buf:0, zCount:6, rads:[0.25,0.5,1], qMin:5, pts:[], poly:null, zones:[] };
+    let presets = getJ(K_PR) || {};
+    let rd = getJ(K_RD) || newRdObj();
+
+    function newRdObj() {
+      return { sec:0, run:false, tick:null, hZid:null, hLL:null, locked:false, endgame:false, stops:[], qLog:[] };
+    }
+    if (rd.run && rd.tick) { rd.sec += Math.floor((Date.now() - rd.tick) / 1000); rd.tick = Date.now(); }
+
+    let mSetup, mPlay, slicing = false, slicePts = [], sliceLine, lBase, lBuf, lZonesS = [];
+    let lBufP, lZonesP = [], marks = [], selZid = null, movePin = false, sLL = null, sPin, tA, tB, lastRad, hPin;
+    let clkInt, qInt, qLeft = 0, role = 'seeker';
+
+    if (location.hash.startsWith('#map=')) document.getElementById('btn-load-hash').style.display = 'block';
+    syncHome();
+    if (rd.run) startClk();
+
+    function getJ(k) { try { return JSON.parse(localStorage.getItem(k)); } catch(e) { return null; } }
+    function saveAll() { try { localStorage.setItem(K_ST, JSON.stringify(st)); localStorage.setItem(K_PR, JSON.stringify(presets)); localStorage.setItem(K_RD, JSON.stringify(rd)); } catch(e) {} }
+    function setCommish(v) { isComm = v; localStorage.setItem('jl_comm', v); syncHome(); }
+
+    function syncHome() {
+      document.getElementById('lbl-preset').innerText = st.presetName || 'Custom Map';
+      document.getElementById('btn-drop-commish').style.display = isComm ? 'block' : 'none';
+      document.getElementById('b-comm').style.display = isComm ? 'inline-block' : 'none';
+      document.getElementById('btn-edit-rules').style.display = isComm ? 'inline-block' : 'none';
+      const box = document.getElementById('preset-list'), keys = Object.keys(presets);
+      box.innerHTML = keys.length ? '' : '<p class="sub" style="margin-top:6px;">No saved presets yet.</p>';
+      keys.forEach(n => {
+        const sn = n.replace(/'/g, "\\'");
+        box.innerHTML += '<div class="preset-row"><div><strong>'+n+'</strong><br><span style="color:#94a3b8;font-size:0.74rem;">'+presets[n].zones.length+' zones • '+presets[n].unit+'</span></div>' +
+          '<div style="display:flex;gap:4px;"><button type="button" class="b-pri b-in" onclick="loadP(\''+sn+'\')">Load</button>' +
+          '<button type="button" class="b-grn b-in" onclick="shareP(\''+sn+'\')">Link</button>' +
+          '<button type="button" class="b-red b-in" onclick="delP(\''+sn+'\')">✕</button></div></div>';
+      });
+    }
+
+    function go(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      if (id === 'sc-setup' && mSetup) setTimeout(() => mSetup.invalidateSize(true), 120);
+      if (id === 'sc-play' && mPlay) setTimeout(() => mPlay.invalidateSize(true), 120);
+    }
+
+    function locateMe() {
+      navigator.geolocation?.getCurrentPosition(p => mSetup?.setView([p.coords.latitude, p.coords.longitude], 14), () => alert('GPS unavailable—pan manually.'));
+    }
+
+    // PRESETS
+    function savePreset() {
+      if (!st.poly || !st.zones.length) return alert('Draw perimeter & zones first.');
+      pullForm();
+      const n = document.getElementById('in-pname').value.trim();
+      if (!n) return alert('Enter a unique preset name.');
+      const dup = Object.keys(presets).find(k => k.toLowerCase() === n.toLowerCase());
+      if (dup && dup !== n) return alert('Name "' + dup + '" already exists. Pick a unique name!');
+      if (presets[n] && !confirm('Overwrite "' + n + '"?')) return;
+      st.presetName = n;
+      presets[n] = JSON.parse(JSON.stringify(st));
+      saveAll(); syncHome(); alert('Saved "' + n + '"!');
+    }
+    function loadP(n) { st = JSON.parse(JSON.stringify(presets[n])); saveAll(); syncHome(); alert('Loaded "' + n + '"!'); }
+    function delP(n) { if (confirm('Delete "' + n + '"?')) { delete presets[n]; saveAll(); syncHome(); } }
+    function shareP(n) {
+      const url = location.origin + location.pathname + '#map=' + btoa(encodeURIComponent(JSON.stringify(presets[n] || st)));
+      navigator.clipboard?.writeText(url).then(() => alert('Map link copied for group text!'), () => prompt('Copy link:', url));
+    }
+    function loadFromHash() {
+      try {
+        const p = JSON.parse(atob(decodeURIComponent(location.hash.slice(5))));
+        if (p?.poly && p?.zones) { st = p; if (st.presetName && !presets[st.presetName]) presets[st.presetName] = JSON.parse(JSON.stringify(st)); saveAll(); syncHome(); alert('Loaded "' + st.presetName + '"!'); }
+      } catch(e) { alert('Invalid map link.'); }
+    }
+
+    // SETUP
+    function openSetup() {
+      setCommish(true); go('sc-setup');
+      document.getElementById('in-pname').value = st.presetName === 'Custom Map' ? '' : st.presetName;
+      document.getElementById('in-scale').value = st.unit === 'feet' ? 'park' : (st.rads[2] >= 2 ? 'city' : 'neighborhood');
+      document.getElementById('in-buf').value = st.buf || 0;
+      document.getElementById('in-zcount').value = st.zCount || 6;
+      document.getElementById('in-rads').value = st.rads.join(', ');
+      document.getElementById('in-qmin').value = st.qMin || 5;
+      updLabels();
+      setTimeout(() => {
+        if (!mSetup)
