@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Hide &amp; Seek</title>
+<style>
+:root{--bg:#0f172a;--cd:#1e293b;--ln:#334155;--bl:#3b82f6;--gn:#10b981;--rd:#ef4444;--yl:#f59e0b;--pr:#a855f7}
+*{box-sizing:border-box;font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:#f8fafc;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.sc{display:none;flex-direction:column;height:100%}.sc.on{display:flex}
+.bx{margin:auto;width:92%;max-width:420px;background:var(--cd);padding:16px;border-radius:14px;border:1px solid var(--ln)}
+h2{margin:0 0 8px;text-align:center;font-size:1.25rem}
+label{display:block;font-size:.72rem;color:#cbd5e1;margin:5px 0 2px;font-weight:600}
+input,select{width:100%;padding:7px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);color:#fff;font-size:.88rem}
+button{width:100%;padding:9px;border:0;border-radius:8px;font-weight:700;font-size:.84rem;cursor:pointer;margin-top:4px}
+.bl{background:var(--bl);color:#fff}.gn{background:var(--gn);color:#052e16}.rd{background:var(--rd);color:#fff}
+.yl{background:var(--yl);color:#422006}.pr{background:var(--pr);color:#fff}.gh{background:var(--ln);color:#fff}
+.sm{padding:6px;font-size:.76rem;margin-top:3px}.in{width:auto;padding:4px 8px;font-size:.72rem;margin:0}
+.bar{background:var(--cd);padding:7px 10px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--ln)}
+.mwrap{position:relative;width:100%;height:45vh;min-height:200px;flex:1;background:#1e293b;overflow:hidden;touch-action:none}
+canvas{width:100%;height:100%;display:block}
+.zctrl{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:4px}
+.zctrl button{width:34px;height:34px;padding:0;font-size:1.1rem;background:rgba(15,23,42,.85);color:#fff;border:1px solid var(--ln)}
+.dw{background:var(--cd);padding:8px 10px 12px;border-top:1px solid var(--ln);max-height:48dvh;overflow-y:auto}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:5px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.ht{background:var(--bg);padding:5px 8px;border-radius:6px;border-left:3px solid var(--bl);font-size:.76rem;margin-bottom:4px}
+.eg{background:#dc2626;color:#fff;padding:7px;border-radius:7px;font-weight:800;font-size:.8rem;text-align:center;margin-bottom:5px}
+</style>
+</head>
+<body>
+
+<div id="s0" class="sc on"><div class="bx">
+<h2>Hide &amp; Seek</h2>
+<button class="yl" onclick="openS()">Commissioner Setup (Centers on Me)</button>
+<div class="g2"><button class="gn" onclick="openP('hider')">Play Hider</button><button class="bl" onclick="openP('seeker')">Play Seeker</button></div>
+<button id="bh" class="gh" style="display:none" onclick="ldH()">Load Shared Link</button>
+<label>2 Most Recent Setups</label><div id="rl"></div>
+</div></div>
+
+<div id="s1" class="sc">
+<div class="bar"><strong>Commissioner</strong><div style="display:flex;gap:4px"><button class="gh in" onclick="loc(1)">My GPS</button><button class="gh in" onclick="go('s0')">Home</button></div></div>
+<div class="mwrap"><canvas id="cs"></canvas><div class="zctrl"><button onclick="zm(1)">+</button><button onclick="zm(-1)">−</button></div></div>
+<div class="dw">
+<div class="ht" id="sh1">Drag to pan • Tap to place perimeter corners around you.</div>
+<div class="g3"><button id="blp" class="bl sm" onclick="shp('loop')">Closed Loop</button><button id="bpt" class="gh sm" onclick="shp('path')">Path</button><button class="gh sm" onclick="st.pts.pop();rnd()">Undo Pt</button></div>
+<div class="g3">
+<div><label>Units</label><select id="iu" onchange="st.u=this.value;rnd()"><option value="miles">Miles</option><option value="feet">Feet</option></select></div>
+<div><label>Buffer</label><input id="ib" type="number" step="0.05" value="0" onchange="st.b=+this.value||0;rnd()"/></div>
+<div><label>Zones (N)</label><input id="in" type="number" value="6"/></div>
+</div>
+<div class="g2"><button class="yl sm" onclick="genR()">Auto Rectangles</button><button class="yl sm" onclick="stCut()">Pizza Cutter</button></div>
+<div id="cb" class="g2" style="display:none"><button class="gn sm" onclick="doCut()">Finish Cut</button><button class="gh sm" onclick="enCut()">Cancel</button></div>
+<label>Question Timer (min)</label><input id="iq" type="number" value="5"/>
+<button class="gn" onclick="svR();shU()">Save &amp; Copy Share Link</button>
+<div class="g2"><button class="yl" onclick="svR();openP('hider')">Play Hider</button><button class="bl" onclick="svR();openP('seeker')">Play Seeker</button></div>
+</div></div>
+
+<div id="s2" class="sc">
+<div class="bar"><div><strong id="lr">ROLE</strong> • <span id="lc">00:00</span></div><div style="display:flex;gap:4px"><button id="bc" class="pr in" style="display:none" onclick="openS()">Rules</button><button id="bk" class="gh in" onclick="tgC()">Start</button><button class="rd in" onclick="fin()">Found!</button></div></div>
+<div class="mwrap"><canvas id="cp"></canvas><div class="zctrl"><button onclick="zm(1)">+</button><button onclick="zm(-1)">−</button></div></div>
+<div id="dh" class="dw" style="display:none">
+<div id="eg" class="eg" style="display:none">SEEKERS IN YOUR ZONE — ENDGAME LOCKED!</div>
+<div class="ht" id="hh">Tap inside your zone to drop &amp; lock spot.</div>
+<div class="g2"><button id="blk" class="gn sm" onclick="tgL()">Lock Spot</button><button class="rd sm" onclick="trE()">Seekers In My Zone</button></div>
+<div id="qh" class="ht" style="display:none;border-color:var(--yl)">Timer: <strong id="qch">05:00</strong></div>
+<div class="g3"><button class="gn sm" onclick="anQ('Answered')">Answered</button><button class="rd sm" onclick="anQ('Veto')">Veto</button><button class="yl sm" onclick="anQ('Randomize')">Randomize</button></div>
+<button class="gh sm" onclick="go('s0')">Home</button>
+</div>
+<div id="ds" class="dw" style="display:none">
+<div class="ht" id="sh">Tap a zone to select it, then declare when stopped.</div>
+<div class="g2"><button class="yl sm" onclick="stpZ()">Stopped in Zone</button><button class="gh sm" onclick="elmZ()">Eliminate Zone</button></div>
+<div id="qs" class="ht" style="display:none;border-color:var(--yl)">Timer: <strong id="qcs">05:00</strong></div>
+<div class="g2"><button class="bl sm" onclick="akQ('Question')">Ask Question</button><button class="gh sm" onclick="anQ('Answered')">Log Reply/Veto</button></div>
+<div class="g2"><button id="bp" class="gh sm" onclick="tgP()">Move Dot: OFF</button><button class="gh sm" onclick="unM()">Undo Shade</button></div>
+<div class="g3"><button class="bl sm" onclick="akR()">Radar</button><button class="gn sm" onclick="mkR(1)">Rad YES</button><button class="rd sm" onclick="mkR(0)">Rad NO</button></div>
+<div class="g3"><button class="bl sm" onclick="sTh('A')">Thermo A</button><button class="bl sm" onclick="sTh('B')">Thermo B</button><button class="yl sm" onclick="shT()">Shade Cold</button></div>
+<button class="gh sm" onclick="go('s0')">Home</button>
+</div></div>
+
+<div id="s3" class="sc"><div class="bx">
+<h2>Round Recap</h2><div id="rc" style="font-size:.82rem;line-height:1.5;margin:8px 0"></div>
+<button class="yl" onclick="cpR()">Copy Recap</button><button class="gn" onclick="nxR()">Home (Keep Map &amp; Swap Roles)</button>
+</div></div>
+
+<script>
+const KS='j_c_s',KR='j_c_r',KC='j_c_c';
+let cm=localStorage.getItem(KC)==='1',rec=JSON.parse(localStorage.getItem(KR)||'[]');
+let st=JSON.parse(localStorage.getItem(KS)||'null')||{shape:'loop',u:'miles',b:0,n:6,qm:5,lat:39.5349,lng:-119.7527,z:14,pts:[],zones:[]};
+let rd={sec:0,run:false,hz:null,hll:null,lock:false,eg:false,stops:[],qs:[]};
+let cut=0,cP=[],selZ=null,mPn=0,sLL=null,tA=null,tB=null,mks=[],cI,qI,qS=0,rl='seeker',curSc='s0',tiles={};
+
+if(location.hash.startsWith('#m='))document.getElementById('bh').style.display='block';
+rnR();
+
+// Tile & WebMercator Projection Math (Zero external scripts)
+const TS=256;
+function ll2px(lat,lng,z){const s=TS*Math.pow(2,z),x=(lng+180)/360*s,sn=Math.sin(lat*Math.PI/180),y=(0.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*s;return[x,y];}
+function px2ll(x,y,z){const s=TS*Math.pow(2,z),lng=x/s*360-180,n=Math.PI-2*Math.PI*y/s,lat=180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)));return[lat,lng];}
+function bDeg(v,u,lt){return(u==='feet'?v*.3048:v*1609.34)/(111320*Math.cos(lt*Math.PI/180));}
+function m2px(m,lat,z){return m/((40075016.686*Math.cos(lat*Math.PI/180))/Math.pow(2,z+8));}
+function inP(pt,pl){let ok=0;for(let i=0,j=pl.length-1;i<pl.length;j=i++){const xi=pl[i][0],yi=pl[i][1],xj=pl[j][0],yj=pl[j][1];if(((yi>pt[1])!==(yj>pt[1]))&&(pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi))ok=!ok;}return ok;}
+function dSg(p,a,b){let dx=b[0]-a[0],dy=b[1]-a[1];if(!dx&&!dy)return Math.hypot(p[0]-a[0],p[1]-a[1]);let t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(p[0]-(a[0]+t*dx),p[1]-(a[1]+t*dy));}
+function inA(pt){if(!st.pts.length)return 0;const pd=bDeg(st.b||0,st.u,pt[1]);if(st.shape==='loop'&&st.pts.length>=3){if(inP(pt,st.pts))return 1;if(pd>0)for(let i=0;i<st.pts.length;i++)if(dSg(pt,st.pts[i],st.pts[(i+1)%st.pts.length])<=pd)return 1;}else if(st.shape==='path'&&st.pts.length>=2){const pp=pd>0?pd:bDeg(st.u==='feet'?150:.05,st.u,pt[1]);for(let i=0;i<st.pts.length-1;i++)if(dSg(pt,st.pts[i],st.pts[i+1])<=pp)return 1;}return 0;}
+function spl(pl,a,b){const sd=p=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]),oA=[],oB=[];for(let i=0;i<pl.length;i++){const c=pl[i],n=pl[(i+1)%pl.length],sc=sd(c),sn=sd(n);if(sc>=0)oA.push(c);if(sc<=0)oB.push(c);if((sc>0&&sn<0)||(sc<0&&sn>0)){const t=sc/(sc-sn),ix=[c[0]+t*(n[0]-c[0]),c[1]+t*(n[1]-c[1])];oA.push(ix);oB.push(ix);}}return[oA,oB].filter(p=>p.length>=3);}
+
+function sv(){localStorage.setItem(KS,JSON.stringify(st));localStorage.setItem(KR,JSON.stringify(rec));}
+function go(id){curSc=id;document.querySelectorAll('.sc').forEach(e=>e.classList.remove('on'));document.getElementById(id).classList.add('on');setTimeout(rnd,40);}
+function zm(d){st.z=Math.max(10,Math.min(18,st.z+d));rnd();}
+function loc(btn){
+  navigator.geolocation?.getCurrentPosition(p=>{st.lat=p.coords.latitude;st.lng=p.coords.longitude;st.z=15;rnd();},()=>{if(btn)alert('GPS off—drag map to pan.');});
+}
+
+function svR(){st.u=document.getElementById('iu').value;st.b=+document.getElementById('ib').value||0;st.n=+document.getElementById('in').value||6;st.qm=+document.getElementById('iq').value||5;rec.unshift(JSON.parse(JSON.stringify(st)));rec=rec.slice(0,2);sv();rnR();}
+function rnR(){document.getElementById('rl').innerHTML=rec.length?rec.map((r,i)=>'<button class="gh sm" onclick="ldR('+i+')">Recent #'+(i+1)+' ('+r.zones.length+' zones)</button>').join(''):'<div style="font-size:.74rem;color:#94a3b8;text-align:center">None yet</div>';}
+function ldR(i){st=JSON.parse(JSON.stringify(rec[i]));sv();alert('Loaded #'+(i+1));}
+function shU(){const u=location.origin+location.pathname+'#m='+btoa(encodeURIComponent(JSON.stringify(st)));navigator.clipboard?.writeText(u).then(()=>alert('Copied!'),()=>prompt('Copy:',u));}
+function ldH(){try{st=JSON.parse(atob(decodeURIComponent(location.hash.slice(3))));sv();alert('Loaded!');}catch(e){}}
+
+function openS(){
+  cm=1;localStorage.setItem(KC,'1');go('s1');
+  document.getElementById('iu').value=st.u;document.getElementById('ib').value=st.b;document.getElementById('in').value=st.n;document.getElementById('iq').value=st.qm;
+  if(!st.pts.length)loc(0);
+}
+function shp(s){st.shape=s;document.getElementById('blp').className=s==='loop'?'bl sm':'gh sm';document.getElementById('bpt').className=s==='path'?'bl sm':'gh sm';rnd();}
+function gB(){const la=st.pts.map(p=>p[0]),ln=st.pts.map(p=>p[1]),pd=bDeg(st.b||0,st.u,la[0]);return[Math.min(...la)-pd,Math.min(...ln)-pd,Math.max(...la)+pd,Math.max(...ln)+pd];}
+function genR(){
+  if((st.shape==='loop'&&st.pts.length<3)||(st.shape==='path'&&st.pts.length<2))return alert('Draw perimeter first.');
+  const n=Math.max(2,+document.getElementById('in').value||6),[y1,x1,y2,x2]=gB(),cl=Math.ceil(Math.sqrt(n)),rw=Math.ceil(n/cl),dx=(x2-x1)/cl,dy=(y2-y1)/rw,ar=[];
+  for(let r=0;r<rw;r++)for(let c=0;c<cl;c++){const bx=[[y1+r*dy,x1+c*dx],[y1+r*dy,x1+(c+1)*dx],[y1+(r+1)*dy,x1+(c+1)*dx],[y1+(r+1)*dy,x1+c*dx]],md=[y1+(r+.5)*dy,x1+(c+.5)*dx];if(bx.some(pt=>inA(pt))||inA(md))ar.push(bx);}
+  st.zones=ar.slice(0,n).map((p,i)=>({id:'z'+(i+1),nm:'Zone '+(i+1),p,el:0}));sv();rnd();
+}
+function stCut(){if((st.shape==='loop'&&st.pts.length<3)||(st.shape==='path'&&st.pts.length<2))return alert('Draw perimeter first.');if(!st.zones.length){const[y1,x1,y2,x2]=gB();st.zones=[{id:'z1',nm:'Zone 1',p:[[y1,x1],[y1,x2],[y2,x2],[y2,x1]],el:0}];}cut=1;cP=[];document.getElementById('cb').style.display='grid';rnd();}
+function doCut(){if(cP.length<2)return alert('Tap 2+ points.');let cr=st.zones.map(z=>z.p);for(let i=0;i<cP.length-1;i++){const nx=[];cr.forEach(pl=>nx.push(...spl(pl,cP[i],cP[i+1])));cr=nx;}st.zones=cr.map((p,i)=>({id:'z'+(i+1),nm:'Zone '+(i+1),p,el:0}));enCut();sv();rnd();}
+function enCut(){cut=0;cP=[];document.getElementById('cb').style.display='none';rnd();}
+
+function openP(r){
+  if(!st.zones.length)return alert('Set up perimeter & zones first.');
+  rl=r;go('s2');document.getElementById('lr').innerText=r.toUpperCase();
+  document.getElementById('bc').style.display=cm?'inline-block':'none';
+  document.getElementById('dh').style.display=r==='hider'?'block':'none';
+  document.getElementById('ds').style.display=r==='seeker'?'block':'none';
+  if(st.pts.length){st.lat=st.pts[0][0];st.lng=st.pts[0][1];}
+}
+
+// Interactive Canvas Map Renderer + Touch Pan/Tap
+['cs','cp'].forEach(id=>{
+  const cv=document.getElementById(id);let drag=0,sx=0,sy=0,moved=0;
+  cv.addEventListener('pointerdown',e=>{drag=1;moved=0;sx=e.clientX;sy=e.clientY;});
+  cv.addEventListener('pointermove',e=>{
+    if(!drag)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.hypot(dx,dy)>6)moved=1;
+    if(moved){const[cx,cy]=ll2px(st.lat,st.lng,st.z),[nla,nln]=px2ll(cx-dx,cy-dy,st.z);st.lat=nla;st.lng=nln;sx=e.clientX;sy=e.clientY;rnd();}
+  });
+  cv.addEventListener('pointerup',e=>{
+    drag=0;if(moved)return;
+    const r=cv.getBoundingClientRect(),[cx,cy]=ll2px(st.lat,st.lng,st.z),[la,ln]=px2ll(cx+(e.clientX-r.left-r.width/2),cy+(e.clientY-r.top-r.height/2),st.z);
+    onMapTap([+la.toFixed(5),+ln.toFixed(5)]);
+  });
+});
+
+function onMapTap(ll){
+  if(curSc==='s1'){if(cut)cP.push(ll);else st.pts.push(ll);rnd();}
+  else if(curSc==='s2'){
+    if(rl==='hider'&&!rd.lock){
+      const z=st.zones.find(x=>inP(ll,x.p));if(!z)return alert('Tap inside a zone!');
+      rd.hll=ll;rd.hz=z.id;document.getElementById('hh').innerHTML='Zone: <strong>'+z.nm+'</strong>';rnd();
+    }else if(rl==='seeker'){
+      if(mPn){sLL=ll;tgP();rnd();return;}
+      const z=st.zones.find(x=>inP(ll,x.p));if(z){selZ=z.id;document.getElementById('sh').innerHTML='Selected: <strong>'+z.nm+'</strong>';rnd();}
+    }
+  }
+}
+
+function rnd(){
+  const cv=document.getElementById(curSc==='s1'?'cs':'cp');if(!cv||!cv.clientWidth)return;
+  const w=cv.width=cv.clientWidth,h=cv.height=cv.clientHeight,ctx=cv.getContext('2d');
+  ctx.fillStyle='#1e293b';ctx.fillRect(0,0,w,h);
+  const[cx,cy]=ll2px(st.lat,st.lng,st.z),ox=w/2-cx,oy=h/2-cy,maxT=Math.pow(2,st.z);
+  const tx0=Math.floor((cx-w/2)/TS),tx1=Math.floor((cx+w/2)/TS),ty0=Math.floor((cy-h/2)/TS),ty1=Math.floor((cy+h/2)/TS);
+  for(let tx=tx0;tx<=tx1;tx++)for(let ty=ty0;ty<=ty1;ty++){
+    if(ty<0||ty>=maxT)continue;const wx=((tx%maxT)+maxT)%maxT,k=st.z+'/'+wx+'/'+ty;
+    if(!tiles[k]){const im=new Image();im.crossOrigin='anonymous';im.src='https://tile.openstreetmap.'+'org/'+k+'.png';im.onload=()=>rnd();tiles[k]=im;}
+    if(tiles[k].complete&&tiles[k].naturalWidth)ctx.drawImage(tiles[k],tx*TS+ox,ty*TS+oy,TS,TS);
+  }
+  const toS=p=>{const[px,py]=ll2px(p[0],p[1],st.z);return[px+ox,py+oy];};
+  // Buffer & Perimeter
+  if(st.pts.length){
+    if(st.b>0||st.shape==='path'){
+      const rad=m2px(st.u==='feet'?(st.b||150)*.3048:(st.b||.05)*1609.34,st.lat,st.z);
+      ctx.fillStyle='rgba(59,130,246,0.12)';st.pts.forEach(p=>{const[x,y]=toS(p);ctx.beginPath();ctx.arc(x,y,rad,0,7);ctx.fill();});
+    }
+    ctx.strokeStyle='#3b82f6';ctx.lineWidth=3;ctx.beginPath();
+    st.pts.forEach((p,i)=>{const[x,y]=toS(p);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+    if(st.shape==='loop'&&st.pts.length>2)ctx.closePath();ctx.stroke();
+  }
+  // Zones
+  st.zones.forEach(z=>{
+    const sel=z.id===selZ,hh=curSc==='s2'&&rl==='hider'&&z.id===rd.hz;
+    ctx.beginPath();z.p.forEach((p,i)=>{const[x,y]=toS(p);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();
+    ctx.fillStyle=z.el?'rgba(15,23,42,0.65)':(hh?'rgba(16,185,129,0.28)':'rgba(245,158,11,0.22)');ctx.fill();
+    ctx.strokeStyle=sel?'#38bdf8':(hh?'#10b981':(z.el?'#475569':'#f59e0b'));ctx.lineWidth=sel||hh?3:2;ctx.stroke();
+    const mx=z.p.reduce((s,p)=>s+toS(p)[0],0)/z.p.length,my=z.p.reduce((s,p)=>s+toS(p)[1],0)/z.p.length;
+    ctx.fillStyle=z.el?'#94a3b8':'#fde047';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(z.nm,mx,my);
+  });
+  // Pizza cutter preview
+  if(cut&&cP.length){ctx.strokeStyle='#ef4444';ctx.lineWidth=3;ctx.beginPath();cP.forEach((p,i)=>{const[x,y]=toS(p);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}
+  // Deduction marks & Pins
+  if(curSc==='s2'){
+    mks.forEach(m=>{
+      if(m.t==='rad'){const[x,y]=toS(m.p),r=m2px(m.r,m.p[0],st.z);ctx.fillStyle=m.c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.strokeStyle=m.s;ctx.lineWidth=2;ctx.stroke();}
+      else if(m.t==='ln'){ctx.strokeStyle='#f59e0b';ctx.lineWidth=3;ctx.beginPath();const[x1,y1]=toS(m.a),[x2,y2]=toS(m.b);ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+      else if(m.t==='sh'){ctx.fillStyle='rgba(15,23,42,0.5)';ctx.beginPath();m.p.forEach((p,i)=>{const[x,y]=toS(p);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fill();}
+    });
+    if(rl==='hider'&&rd.hll){const[x,y]=toS(rd.hll);ctx.fillStyle='#fde047';ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fill();ctx.strokeStyle='#10b981';ctx.lineWidth=2;ctx.stroke();}
+    if(rl==='seeker'&&sLL){const[x,y]=toS(sLL);ctx.fillStyle='#3b82f6';ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
+  }
+}
+
+function tgL(){if(!rd.hll)return alert('Tap inside a zone first.');rd.lock=!rd.lock;document.getElementById('blk').innerText=rd.lock?'Unlock':'Lock Spot';}
+function trE(){rd.eg=1;document.getElementById('eg').style.display='block';navigator.vibrate?.([300,150,300]);}
+function stpZ(){if(!selZ)return alert('Tap a zone first.');const z=st.zones.find(x=>x.id===selZ);rd.stops.push(z.nm+' ('+fmt(rd.sec)+')');if(rd.hz===z.id&&!rd.eg)trE();alert('Stopped in '+z.nm+' logged!');}
+function elmZ(){if(!selZ)return;const z=st.zones.find(x=>x.id===selZ);z.el=!z.el;rnd();}
+function tgP(){mPn=!mPn;document.getElementById('bp').innerText=mPn?'Move Dot: ON':'Move Dot: OFF';}
+function askRadar(){if(!sLL)return alert('Turn on Move Dot & tap map first.');const d=parseFloat(prompt('Radar radius ('+st.u+'):'));if(!d)return;mks.push({t:'rad',p:sLL,r:st.u==='feet'?d*.3048:d*1609.34,c:'rgba(59,130,246,0.18)',s:'#3b82f6'});askQ('Radar '+d+' '+st.u);rnd();}
+function mkR(y){const l=[...mks].reverse().find(m=>m.t==='rad');if(!l)return;l.c=y?'rgba(16,185,129,0.22)':'rgba(239,68,68,0.22)';l.s=y?'#10b981':'#ef4444';rnd();}
+function setTh(p){if(!sLL)return alert('Place dot first.');if(p==='A'){tA=sLL;alert('Point A set');}else{if(!tA)return;tB=sLL;mks.push({t:'ln',a:tA,b:tB});askQ('Thermometer');rnd();}}
+function shT(){if(!tA||!tB)return alert('Set A & B first.');const sd=prompt('Colder point? A or B:').toUpperCase();if(sd!=='A'&&sd!=='B')return;const mLa=(tA[0]+tB[0])/2,mLn=(tA[1]+tB[1])/2,dx=tB[1]-tA[1],dy=tB[0]-tA[0],px=-dy*25,py=dx*25,sg=sd==='A'?-1:1;mks.push({t:'sh',p:[[mLa-py,mLn-px],[mLa+py,mLn+px],[mLa+py+dy*25*sg,mLn+px+dx*25*sg],[mLa-py+dy*25*sg,mLn-px+dx*25*sg]]});rnd();}
+function unM(){mks.pop();rnd();}
+
+function askQ(tp){rd.qs.push(tp+' ('+fmt(rd.sec)+')');clearInterval(qI);qSec=(st.qm||5)*60;['qh','qs'].forEach(i=>document.getElementById(i).style.display='block');qI=setInterval(()=>{qSec--;const t=qSec<=0?'TIME UP':fmt(qSec);document.getElementById('qch').innerText=t;document.getElementById('qcs').innerText=t;if(qSec<=0)clearInterval(qI);},1000);}
+function anQ(rs){clearInterval(qI);['qh','qs'].forEach(i=>document.getElementById(i).style.display='none');if(rd.qs.length)rd.qs[rd.qs.length-1]+=' → '+rs;else rd.qs.push('Question → '+rs);}
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function tgC(){rd.run=!rd.run;document.getElementById('bk').innerText=rd.run?'Pause':'Start';if(rd.run)cI=setInterval(()=>{rd.sec++;document.getElementById('lc').innerText=fmt(rd.sec);},1000);else clearInterval(cI);}
+function fin(){if(!confirm('Hider found?'))return;clearInterval(cI);clearInterval(qI);rd.run=0;const hz=st.zones.find(x=>x.id===rd.hz);document.getElementById('rc').innerHTML='<strong>Time:</strong> '+fmt(rd.sec)+'<br><strong>Hider Zone:</strong> '+(hz?hz.nm:'N/A')+'<br><strong>Endgame:</strong> '+(rd.eg?'Yes':'No')+'<br><strong>Stops ('+rd.stops.length+'):</strong> '+(rd.stops.join(', ')||'None')+'<br><strong>Questions ('+rd.qs.length+'):</strong><br>'+(rd.qs.join('<br>')||'None');go('s3');}
+function cpR(){navigator.clipboard?.writeText(document.getElementById('rc').innerText).then(()=>alert('Copied!'));}
+function nxR(){rd={sec:0,run:false,hz:null,hll:null,lock:false,eg:false,stops:[],qs:[]};mks=[];st.zones.forEach(z=>z.el=0);go('s0');}
+</script>
+</body>
+</html>
