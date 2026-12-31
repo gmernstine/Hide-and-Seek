@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Hide &amp; Seek</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--line:#334155;--blu:#3b82f6;--grn:#10b981;--red:#ef4444;--yel:#f59e0b;--pur:#a855f7;--txt:#f8fafc}
+  *{box-sizing:border-box;font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--txt);height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+  .sc{display:none;flex-direction:column;height:100%}.sc.on{display:flex}
+  .box{margin:auto;width:92%;max-width:420px;background:var(--card);padding:18px;border-radius:14px;border:1px solid var(--line)}
+  h2{margin:0 0 8px;text-align:center;font-size:1.3rem}
+  label{display:block;font-size:.75rem;color:#cbd5e1;margin:6px 0 2px;font-weight:600}
+  input,select{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:#fff;font-size:.9rem}
+  button{width:100%;padding:10px;border:0;border-radius:8px;font-weight:700;font-size:.86rem;cursor:pointer;margin-top:5px}
+  .blu{background:var(--blu);color:#fff}.grn{background:var(--grn);color:#052e16}.red{background:var(--red);color:#fff}
+  .yel{background:var(--yel);color:#422006}.pur{background:var(--pur);color:#fff}.gho{background:var(--line);color:#fff}
+  .sm{padding:6px 8px;font-size:.78rem;margin-top:4px}.in{width:auto;padding:5px 8px;font-size:.74rem;margin:0}
+  .bar{background:var(--card);padding:8px 10px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+  .map{width:100%;height:46vh;min-height:220px;flex:1;background:#1e293b}
+  .drw{background:var(--card);padding:9px 11px 14px;border-top:1px solid var(--line);max-height:48dvh;overflow-y:auto}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .hint{background:var(--bg);padding:6px 8px;border-radius:7px;border-left:3px solid var(--blu);font-size:.78rem;margin-bottom:5px}
+  .eg{background:#dc2626;color:#fff;padding:8px;border-radius:8px;font-weight:800;font-size:.82rem;text-align:center;margin-bottom:6px}
+  .zlbl{background:rgba(15,23,42,.85);color:#fde047;border:1px solid #f59e0b;border-radius:4px;padding:1px 4px;font-size:.72rem;font-weight:800;box-shadow:none}
+  .zlbl.el{color:#64748b;border-color:#475569;text-decoration:line-through}
+</style>
+</head>
+<body>
+
+<div id="sc-home" class="sc on">
+  <div class="box">
+    <h2>Hide &amp; Seek</h2>
+    <div id="stat" style="text-align:center;font-size:.76rem;color:#38bdf8;margin-bottom:8px">Loading map...</div>
+    <button type="button" class="yel" onclick="openSetup()">Commissioner Setup</button>
+    <div class="g2">
+      <button type="button" class="grn" onclick="openPlay('hider')">Play Hider</button>
+      <button type="button" class="blu" onclick="openPlay('seeker')">Play Seeker</button>
+    </div>
+    <button type="button" id="b-hash" class="gho" style="display:none" onclick="loadHash()">Load Shared Link</button>
+    <label style="margin-top:10px">2 Most Recent Setups</label>
+    <div id="rec-list"></div>
+  </div>
+</div>
+
+<div id="sc-setup" class="sc">
+  <div class="bar">
+    <strong>Commissioner</strong>
+    <div style="display:flex;gap:4px">
+      <button type="button" class="gho in" onclick="locMe()">GPS</button>
+      <button type="button" class="gho in" onclick="go('sc-home')">Home</button>
+    </div>
+  </div>
+  <div id="m-setup" class="map"></div>
+  <div class="drw">
+    <div class="g3">
+      <button type="button" id="b-loop" class="blu sm" onclick="setShape('loop')">Closed Loop</button>
+      <button type="button" id="b-path" class="gho sm" onclick="setShape('path')">Path</button>
+      <button type="button" class="gho sm" onclick="st.pts.pop();buildBuf()">Undo Pt</button>
+    </div>
+    <div class="g3">
+      <div><label>Units</label><select id="in-u" onchange="st.u=this.value;buildBuf()"><option value="miles">Miles</option><option value="feet">Feet</option></select></div>
+      <div><label>Buffer</label><input id="in-b" type="number" step="0.05" value="0" onchange="buildBuf()" /></div>
+      <div><label>Zones (N)</label><input id="in-n" type="number" value="6" /></div>
+    </div>
+    <div class="g2">
+      <button type="button" class="yel sm" onclick="genRects()">Auto Rectangles</button>
+      <button type="button" class="yel sm" onclick="startCut()">Pizza Cutter</button>
+    </div>
+    <div id="cut-bar" class="g2" style="display:none">
+      <button type="button" class="grn sm" onclick="doCut()">Finish Cut</button>
+      <button type="button" class="gho sm" onclick="endCut()">Cancel</button>
+    </div>
+    <label>Question Timer (min)</label>
+    <input id="in-qm" type="number" value="5" />
+    <button type="button" class="grn" onclick="saveRecent();shareUrl()">Save &amp; Copy Share Link</button>
+    <div class="g2">
+      <button type="button" class="yel" onclick="saveRecent();openPlay('hider')">Play Hider</button>
+      <button type="button" class="blu" onclick="saveRecent();openPlay('seeker')">Play Seeker</button>
+    </div>
+  </div>
+</div>
+
+<div id="sc-play" class="sc">
+  <div class="bar">
+    <div><strong id="lbl-r">ROLE</strong> • <span id="lbl-clk">00:00</span></div>
+    <div style="display:flex;gap:4px">
+      <button type="button" id="b-comm" class="pur in" style="display:none" onclick="openSetup()">Rules</button>
+      <button type="button" id="b-clk" class="gho in" onclick="togClk()">Start</button>
+      <button type="button" class="red in" onclick="finishRound()">Found!</button>
+    </div>
+  </div>
+  <div id="m-play" class="map"></div>
+
+  <div id="drw-h" class="drw" style="display:none">
+    <div id="eg-box" class="eg" style="display:none">SEEKERS IN YOUR ZONE — ENDGAME LOCKED!</div>
+    <div class="hint" id="h-hint">Tap inside your zone to drop &amp; lock spot.</div>
+    <div class="g2">
+      <button type="button" id="b-lock" class="grn sm" onclick="togLock()">Lock Spot</button>
+      <button type="button" class="red sm" onclick="trigEG()">Seekers In My Zone</button>
+    </div>
+    <div id="qt-h" class="hint" style="display:none;border-color:var(--yel)">Timer: <strong id="qcd-h">05:00</strong></div>
+    <div class="g3">
+      <button type="button" class="grn sm" onclick="ansQ('Answered')">Answered</button>
+      <button type="button" class="red sm" onclick="ansQ('Veto')">Veto</button>
+      <button type="button" class="yel sm" onclick="ansQ('Randomize')">Randomize</button>
+    </div>
+    <button type="button" class="gho sm" onclick="go('sc-home')">Home</button>
+  </div>
+
+  <div id="drw-s" class="drw" style="display:none">
+    <div class="hint" id="s-hint">Tap a zone to select it, then declare when stopped.</div>
+    <div class="g2">
+      <button type="button" class="yel sm" onclick="stopZone()">Stopped in Zone</button>
+      <button type="button" class="gho sm" onclick="elimZone()">Eliminate Zone</button>
+    </div>
+    <div id="qt-s" class="hint" style="display:none;border-color:var(--yel)">Timer: <strong id="qcd-s">05:00</strong></div>
+    <div class="g2">
+      <button type="button" class="blu sm" onclick="askQ('General')">Ask Question</button>
+      <button type="button" class="gho sm" onclick="ansQ('Answered')">Log Reply/Veto</button>
+    </div>
+    <div class="g2">
+      <button type="button" id="b-pin" class="gho sm" onclick="togPin()">Move Dot: OFF</button>
+      <button type="button" class="gho sm" onclick="undoM()">Undo Shade</button>
+    </div>
+    <div class="g3">
+      <button type="button" class="blu sm" onclick="askRadar()">Radar</button>
+      <button type="button" class="grn sm" onclick="markRad(1)">Rad YES</button>
+      <button type="button" class="red sm" onclick="markRad(0)">Rad NO</button>
+    </div>
+    <div class="g3">
+      <button type="button" class="blu sm" onclick="setTh('A')">Thermo A</button>
+      <button type="button" class="blu sm" onclick="setTh('B')">Thermo B</button>
+      <button type="button" class="yel sm" onclick="shadeTh()">Shade Cold</button>
+    </div>
+    <button type="button" class="gho sm" onclick="go('sc-home')">Home</button>
+  </div>
+</div>
+
+<div id="sc-end" class="sc">
+  <div class="box">
+    <h2>Round Recap</h2>
+    <div id="recap" style="font-size:.84rem;line-height:1.5;margin:10px 0"></div>
+    <button type="button" class="yel" onclick="copyRec()">Copy Recap</button>
+    <button type="button" class="grn" onclick="nextRnd()">Home (Keep Map &amp; Swap Roles)</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const c='https://unpkg.'+'com/';
+  const l=document.createElement('link');l.rel='stylesheet';l.href=c+'leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l);
+  const s1=document.createElement('script');s1.src=c+'leaflet@1.9.4/dist/leaflet.js';
+  s1.onload=()=>{const s2=document.createElement('script');s2.src=c+'@turf/turf@6/turf.min.js';s2.onload=()=>document.getElementById('stat').innerText='Ready!';document.head.appendChild(s2);};
+  document.head.appendChild(s1);
+})();
+
+const KS='jl_s1',KR='jl_r1',KC='jl_c1',CTR=[39.5349,-119.7527];
+let comm=localStorage.getItem(KC)==='1';
+let recents=JSON.parse(localStorage.getItem(KR)||'[]');
+let st=JSON.parse(localStorage.getItem(KS)||'null')||{shape:'loop',u:'miles',b:0,n:6,qm:5,pts:[],poly:null,zones:[]};
+let rd={sec:0,run:false,hz:null,hll:null,lock:false,eg:false,stops:[],qs:[]};
+let mS,mP,cut=false,cPts=[],cLine,lB,lP,lZ=[],lPP,lZP=[],mks=[],selZ=null,mPin=false,sLL=null,sPin,tA,tB,lRad,hPin,clkI,qI,qSec=0,role='seeker';
+
+if(location.hash.startsWith('#m='))document.getElementById('b-hash').style.display='block';
+renderRecents();
+
+function save(){localStorage.setItem(KS,JSON.stringify(st));localStorage.setItem(KR,JSON.stringify(recents));}
+function go(id){document.querySelectorAll('.sc').forEach(e=>e.classList.remove('on'));document.getElementById(id).classList.add('on');if(id==='sc-setup'&&mS)setTimeout(()=>mS.invalidateSize(true),120);if(id==='sc-play'&&mP)setTimeout(()=>mP.invalidateSize(true),120);}
+function locMe(){navigator.geolocation?.getCurrentPosition(p=>mS?.setView([p.coords.latitude,p.coords.longitude],14));}
+
+function saveRecent(){
+  st.u=document.getElementById('in-u').value;st.b=parseFloat(document.getElementById('in-b').value)||0;
+  st.n=parseInt(document.getElementById('in-n').value)||6;st.qm=parseInt(document.getElementById('in-qm').value)||5;
+  recents.unshift(JSON.parse(JSON.stringify(st)));recents=recents.slice(0,2);save();renderRecents();
+}
+function renderRecents(){
+  const el=document.getElementById('rec-list');
+  el.innerHTML=recents.length?recents.map((r,i)=>'<button type="button" class="gho sm" onclick="loadRec('+i+')">Load Recent #'+(i+1)+' ('+r.zones.length+' zones, '+r.u+')</button>').join(''):'<div style="font-size:.76rem;color:#94a3b8;text-align:center">None saved yet</div>';
+}
+function loadRec(i){st=JSON.parse(JSON.stringify(recents[i]));save();alert('Loaded Recent #'+(i+1));}
+function shareUrl(){const u=location.origin+location.pathname+'#m='+btoa(encodeURIComponent(JSON.stringify(st)));navigator.clipboard?.writeText(u).then(()=>alert('Link copied!'),()=>prompt('Copy:',u));}
+function loadHash(){try{st=JSON.parse(atob(decodeURIComponent(location.hash.slice(3))));save();alert('Map loaded!');}catch(e){}}
+
+function openSetup(){
+  if(typeof L==='undefined')return alert('Still loading map...');
+  comm=true;localStorage.setItem(KC,'1');go('sc-setup');
+  document.getElementById('in-u').value=st.u;document.getElementById('in-b').value=st.b;document.getElementById('in-n').value=st.n;document.getElementById('in-qm').value=st.qm;
+  setTimeout(()=>{
+    if(!mS){mS=L.map('m-setup').setView(CTR,13);L.tileLayer('https://{s}.tile.openstreetmap.'+'org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(mS);
+      mS.on('click',e=>{const p=[+e.latlng.lng.toFixed(5),+e.latlng.lat.toFixed(5)];if(cut){cPts.push(p);if(cLine)mS.removeLayer(cLine);cLine=L.polyline(cPts.map(x=>[x[1],x[0]]),{color:'#ef4444',weight:4}).addTo(mS);}else{st.pts.push(p);buildBuf();}});}
+    mS.invalidateSize(true);drawS();
+  },140);
+}
+function setShape(s){st.shape=s;document.getElementById('b-loop').className=s==='loop'?'blu sm':'gho sm';document.getElementById('b-path').className=s==='path'?'blu sm':'gho sm';buildBuf();}
+function buildBuf(){
+  if(typeof turf==='undefined')return;
+  const b=parseFloat(document.getElementById('in-b').value)||0;st.b=b;st.poly=null;
+  if(st.shape==='loop'&&st.pts.length>=3){const p=turf.polygon([[...st.pts,st.pts[0]]]);st.poly=b>0?turf.buffer(p,b,{units:st.u}):p;}
+  else if(st.shape==='path'&&st.pts.length>=2){st.poly=turf.buffer(turf.lineString(st.pts),b>0?b:(st.u==='feet'?150:.05),{units:st.u});}
+  drawS();
+}
+function drawS(){
+  if(!mS)return;[lB,lP,...lZ].forEach(l=>l&&mS.removeLayer(l));lZ=[];
+  if(st.pts.length){const ll=st.pts.map(p=>[p[1],p[0]]);lB=st.shape==='loop'?L.polygon(ll,{color:'#3b82f6',weight:2,fillOpacity:.05}).addTo(mS):L.polyline(ll,{color:'#3b82f6',weight:3}).addTo(mS);}
+  if(st.poly)lP=L.geoJSON(st.poly,{style:{color:'#60a5fa',weight:2,dashArray:'5,5',fillOpacity:.08}}).addTo(mS);
+  st.zones.forEach(z=>{const l=L.geoJSON(z.f,{style:{color:'#f59e0b',weight:2,fillOpacity:.22}}).addTo(mS);l.bindTooltip(z.name,{permanent:true,direction:'center',className:'zlbl'});lZ.push(l);});
+}
+function genRects(){
+  buildBuf();if(!st.poly)return alert('Draw perimeter first.');
+  const n=Math.max(2,parseInt(document.getElementById('in-n').value)||6),[x1,y1,x2,y2]=turf.bbox(st.poly),cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols),dx=(x2-x1)/cols,dy=(y2-y1)/rows,arr=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const cl=turf.intersect(st.poly,turf.bboxPolygon([x1+c*dx,y1+r*dy,x1+(c+1)*dx,y1+(r+1)*dy]));if(cl&&turf.area(cl)>50)arr.push(cl);}
+  st.zones=arr.slice(0,n).map((f,i)=>({id:'z'+(i+1),name:'Zone '+(i+1),f,el:false}));save();drawS();
+}
+function startCut(){buildBuf();if(!st.poly)return alert('Draw perimeter first.');if(!st.zones.length)st.zones=[{id:'z1',name:'Zone 1',f:st.poly,el:false}];cut=true;cPts=[];document.getElementById('cut-bar').style.display='grid';drawS();}
+function doCut(){
+  if(cPts.length<2)return alert('Tap 2+ points across map.');
+  const strip=turf.buffer(turf.lineString(cPts),.004,{units:'miles'}),nxt=[];
+  st.zones.forEach(z=>{const d=turf.difference(z.f,strip);if(d?.geometry.type==='MultiPolygon')d.geometry.coordinates.forEach(c=>{const p=turf.polygon(c);if(turf.area(p)>80)nxt.push(p);});else if(d)nxt.push(d);else nxt.push(z.f);});
+  st.zones=nxt.map((f,i)=>({id:'z'+(i+1),name:'Zone '+(i+1),f,el:false}));endCut();save();drawS();
+}
+function endCut(){cut=false;cPts=[];if(cLine)mS.removeLayer(cLine);document.getElementById('cut-bar').style.display='none';}
+
+function openPlay(r){
+  if(typeof L==='undefined'||!st.poly||!st.zones.length)return alert('Set up perimeter & zones first.');
+  role=r;go('sc-play');document.getElementById('lbl-r').innerText=r.toUpperCase();
+  document.getElementById('b-comm').style.display=comm?'inline-block':'none';
+  document.getElementById('drw-h').style.display=r==='hider'?'block':'none';
+  document.getElementById('drw-s').style.display=r==='seeker'?'block':'none';
+  setTimeout(()=>{
+    if(!mP){mP=L.map('m-play').setView(CTR,13);L.tileLayer('https://{s}.tile.openstreetmap.'+'org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(mP);
+      mP.on('click',e=>{if(role==='hider'&&!rd.lock)setH(e.latlng);else if(role==='seeker'&&mPin)setS(e.latlng);});}
+    mP.invalidateSize(true);if(lPP)mP.removeLayer(lPP);
+    lPP=L.geoJSON(st.poly,{style:{color:'#3b82f6',weight:2,dashArray:'5,5',fillOpacity:.05}}).addTo(mP);mP.fitBounds(lPP.getBounds());drawPZ();
+  },140);
+}
+function drawPZ(){
+  lZP.forEach(l=>mP.removeLayer(l));lZP=[];
+  st.zones.forEach(z=>{
+    const sel=z.id===selZ,hh=role==='hider'&&z.id===rd.hz;
+    const l=L.geoJSON(z.f,{style:{color:sel?'#38bdf8':(hh?'#10b981':(z.el?'#475569':'#f59e0b')),weight:2,fillColor:z.el?'#0f172a':(hh?'#10b981':'#f59e0b'),fillOpacity:z.el?.65:.2}}).addTo(mP);
+    l.bindTooltip(z.name,{permanent:true,direction:'center',className:'zlbl '+(z.el?'el':'')});
+    l.on('click',()=>{selZ=z.id;if(role==='seeker')document.getElementById('s-hint').innerHTML='Selected: <strong>'+z.name+'</strong>';drawPZ();});
+    lZP.push(l);
+  });
+}
+function setH(ll){
+  const z=st.zones.find(x=>turf.booleanPointInPolygon(turf.point([ll.lng,ll.lat]),x.f));
+  if(!z)return alert('Tap inside a zone!');rd.hll=ll;rd.hz=z.id;
+  if(hPin)mP.removeLayer(hPin);hPin=L.circleMarker(ll,{radius:8,color:'#10b981',fillColor:'#fde047',fillOpacity:1}).addTo(mP);
+  document.getElementById('h-hint').innerHTML='Zone: <strong>'+z.name+'</strong>';drawPZ();
+}
+function togLock(){if(!rd.hll)return alert('Tap inside a zone first.');rd.lock=!rd.lock;document.getElementById('b-lock').innerText=rd.lock?'Unlock':'Lock Spot';}
+function trigEG(){rd.eg=true;document.getElementById('eg-box').style.display='block';navigator.vibrate?.([300,150,300]);}
+
+function stopZone(){
+  if(!selZ)return alert('Tap a zone first.');const z=st.zones.find(x=>x.id===selZ);
+  rd.stops.push(z.name+' ('+fmt(rd.sec)+')');if(rd.hz===z.id&&!rd.eg)trigEG();alert('Stopped in '+z.name+' logged!');
+}
+function elimZone(){if(!selZ)return;const z=st.zones.find(x=>x.id===selZ);z.el=!z.el;drawPZ();}
+function togPin(){mPin=!mPin;document.getElementById('b-pin').innerText=mPin?'Move Dot: ON':'Move Dot: OFF';}
+function setS(ll){sLL=ll;if(sPin)mP.removeLayer(sPin);sPin=L.circleMarker(ll,{radius:8,color:'#1d4ed8',fillColor:'#60a5fa',fillOpacity:1}).addTo(mP);togPin();}
+
+function askRadar(){
+  if(!sLL)return alert('Turn on Move Dot and tap map first.');
+  const d=parseFloat(prompt('Enter Radar radius ('+st.u+'):'));if(!d)return;
+  lRad=L.circle(sLL,{radius:st.u==='feet'?d*.3048:d*1609.34,color:'#3b82f6',fillOpacity:.18}).addTo(mP);mks.push(lRad);askQ('Radar '+d+' '+st.u);
+}
+function markRad(yes){if(!lRad)return;lRad.setStyle({color:yes?'#10b981':'#ef4444',fillColor:yes?'#10b981':'#ef4444'});lRad=null;}
+function setTh(p){if(!sLL)return alert('Place Seeker dot first.');if(p==='A'){tA=sLL;alert('Point A set');}else{if(!tA)return;tB=sLL;mks.push(L.polyline([tA,tB],{color:'#f59e0b',dashArray:'5,5'}).addTo(mP));askQ('Thermometer');}}
+function shadeTh(){
+  if(!tA||!tB)return alert('Set Point A and Point B first.');
+  const side=prompt('Which point is COLDER? Type A or B:').toUpperCase();if(side!=='A'&&side!=='B')return;
+  const pA=turf.point([tA.lng,tA.lat]),pB=turf.point([tB.lng,tB.lat]),mid=turf.midpoint(pA,pB),b=turf.bearing(pA,pB),dir=side==='B'?b:b+180;
+  const p1=turf.destination(mid,50,b+90,{units:'miles'}),p2=turf.destination(mid,50,b-90,{units:'miles'}),p3=turf.destination(p2,50,dir,{units:'miles'}),p4=turf.destination(p1,50,dir,{units:'miles'});
+  mks.push(L.polygon([[p1.geometry.coordinates[1],p1.geometry.coordinates[0]],[p2.geometry.coordinates[1],p2.geometry.coordinates[0]],[p3.geometry.coordinates[1],p3.geometry.coordinates[0]],[p4.geometry.coordinates[1],p4.geometry.coordinates[0]]],{color:'#475569',fillColor:'#0f172a',fillOpacity:.48,stroke:false}).addTo(mP));
+}
+function undoM(){const l=mks.pop();if(l)mP.removeLayer(l);}
+
+function askQ(type){
+  rd.qs.push(type+' ('+fmt(rd.sec)+')');clearInterval(qI);qSec=(st.qm||5)*60;
+  ['qt-h','qt-s'].forEach(i=>document.getElementById(i).style.display='block');
+  qI=setInterval(()=>{qSec--;const t=qSec<=0?'TIME UP':fmt(qSec);document.getElementById('qcd-h').innerText=t;document.getElementById('qcd-s').innerText=t;if(qSec<=0)clearInterval(qI);},1000);
+}
+function ansQ(res){clearInterval(qI);['qt-h','qt-s'].forEach(i=>document.getElementById(i).style.display='none');if(rd.qs.length)rd.qs[rd.qs.length-1]+=' → '+res;else rd.qs.push('Question → '+res);}
+
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function togClk(){rd.run=!rd.run;document.getElementById('b-clk').innerText=rd.run?'Pause':'Start';if(rd.run)clkI=setInterval(()=>{rd.sec++;document.getElementByI
